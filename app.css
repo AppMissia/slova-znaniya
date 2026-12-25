@@ -55,6 +55,8 @@ mark{background:var(--mark);color:inherit;padding:0 2px;border-radius:2px}
 .info button.done{color:var(--ok);font-weight:650}
 .tag{border:0;background:#e6ecf6!important;border-radius:5px;padding:1px 8px!important;text-decoration:none!important}
 .tag:hover{background:#d3deef!important}
+.said{margin:-6px 0 14px;color:var(--mute)}.said b{color:var(--ink);font-weight:650}
+.fit{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14.5px;color:var(--mute);margin-top:7px}.fit .yes{color:var(--ok);font-weight:650}
 .note{grid-column:2;margin-top:10px;display:grid;gap:8px;max-width:640px}
 .note textarea,.note input{width:100%;border:1px solid #aebbd0;border-radius:6px;padding:9px 11px;background:#fff}
 .note .act{display:flex;gap:14px;align-items:center}
