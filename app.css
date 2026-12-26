@@ -27,6 +27,7 @@ nav a:hover{color:#fff}nav a[aria-current]{color:#fff;border-color:var(--mark)}
 .opt:hover{background:#e3eaf5}.opt[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:600}.opt[aria-pressed=true] span:last-child{color:#c5d3ef}
 .opt:disabled{opacity:.42;cursor:default;background:none}
 .side select{width:100%;padding:9px 10px;border:1px solid #aebbd0;border-radius:6px;background:#fff}
+.per{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px}.per .opt:first-child{grid-column:1/-1}
 .sum{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 16px}
 .sum h1{font-size:24px;line-height:1.25;margin:0;letter-spacing:-.015em;font-weight:750}
 .chip{border:1px solid #aebbd0;background:#fff;border-radius:99px;padding:3px 12px;font-size:14px}.chip:hover{border-color:var(--ink)}
