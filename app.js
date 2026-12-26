@@ -54,7 +54,8 @@ function units(q) {
 const stems = r => r.st || (r.st = new Set((norm(r.x).match(/[а-яa-z]{3,}/g) || []).map(stem)));
 const wordIn = (st, s) => { if (st.has(s)) return true; if (s.length > 4) for (const x of st) if (x.startsWith(s)) return true; return false; };
 const ageFit = (u, L) => { let b = 0; for (const [a, z] of L) { const d = Math.max(0, a - u.hi, u.lo - z); b = Math.max(b, d === 0 ? 1 : d <= 2 ? .7 : d <= 5 ? .35 : 0); } return b; };
-const fit = (u, r) => u.k === 'gen' ? +((r.g || '').includes(u.g) || GT[u.g].test(r.nx || (r.nx = norm(r.x)))) : u.k === 'who' ? +(r.a === u.a) : u.k === 'age' ? (r.y ? ageFit(u, r.y) : 0) : wordIn(stems(r), u.s) || (u.alt || []).some(x => stems(r).has(x)) ? 1 : u.tp.some(k => r.tp.includes(k)) ? .6 : 0;
+const DIRE = /неизлечим|плохая болезнь|смертельн[а-я]+ (болезн|диагноз)/; // о раке часто говорят, не называя его: такое место показываем среди похожих
+const fit = (u, r) => u.k === 'gen' ? +((r.g || '').includes(u.g) || GT[u.g].test(r.nx || (r.nx = norm(r.x)))) : u.k === 'who' ? +(r.a === u.a) : u.k === 'age' ? (r.y ? ageFit(u, r.y) : 0) : wordIn(stems(r), u.s) || (u.alt || []).some(x => stems(r).has(x)) ? 1 : u.tp.some(k => r.tp.includes(k)) ? .6 : u.tp.includes('onko') && DIRE.test(r.nx || (r.nx = norm(r.x))) ? .5 : 0;
 // оценка: доля совпавшего; full — совпало всё, что человек написал
 function rate(q, r) {
   const U = units(q); if (!U.length) return { s: 1, full: true, hit: [], no: [] }; let sum = 0, all = 0; const hit = [], no = [];
