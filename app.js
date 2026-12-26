@@ -34,9 +34,14 @@ const NUMW = { десят: 10, двадцат: 20, тридцат: 30, соро�
 const UNITW = { один: 1, два: 2, двух: 2, три: 3, трех: 3, четыре: 4, четырех: 4, пять: 5, пяти: 5, шесть: 6, шести: 6, семь: 7, семи: 7, восемь: 8, восьми: 8, девять: 9, девяти: 9 };
 const digits = t => t.replace(new RegExp(`(?<![а-я])(${Object.keys(NUMW).sort((a, b) => b.length - a.length).join('|')})[ьиа]?(?:\\s+(${Object.keys(UNITW).sort((a, b) => b.length - a.length).join('|')}))?(?![а-я])`, 'g'), (_, a, b) => NUMW[a] + (UNITW[b] || 0));
 const AGE = /(?<!\d)(\d{1,2})(?:\s*[-–—,]?\s*(?:до\s|или\s)?(\d{1,2}))?\s*(?:-?ти\s*)?(?:лет(?![а-я])|год(?:а|у|ик)?(?![а-я])|-?летн[а-я]*)|(?<!\d)(\d{1,2})\s*[-–—]\s*(\d{1,2})(?!\d)|(?<![а-я])(?:лет|за|под|возраст[а-я]*)\s(\d{2})(?!\d)/g;
-const uq = {};
+const uq = {}, SM = '§', sm = q => q[0] === SM;
+const LITTLE = new Set('и в во на не ни но а с со к ко о об от до из за по под при над у для то же ли бы что чтоб чтобы как так где когда если или да нет он она они оно я ты мы вы его ее их ему ей им меня мне тебя тебе нас нам вас вам себя себе свой своя свое свои свою мой моя мое мои твой это этот эта эти этого тот та те там тут вот еще уже все всё всех весь вся был была было были быть есть будет который которая которое которые кто надо нужно найди найти найдите выражение выражения место места говорит говорил говорят сказал апостол апостола апостолу апостолом владимир владимира виктория виктории мунтян мунтяна'.split(' '));
+// разные формы одного глагола, которые не сводятся к общей основе
+const KIN = [['слуша', 'послуша', 'переслуша', 'прослуша', 'переслушива'], ['чита', 'прочита', 'перечит', 'перечитыва', 'почита'], ['просыпа', 'просн', 'проснул', 'встаю', 'встава'], ['засыпа', 'засн', 'заснул', 'усн', 'уснул'], ['начина', 'нача', 'начн', 'начал'], ['закрыва', 'закры', 'закрыт', 'закро', 'заверш', 'заканчива', 'законч', 'закончит'], ['загорел', 'загора', 'загорит', 'горящ', 'горел', 'горит', 'вспыхн', 'вспыхнул'], ['тернов', 'терновник'], ['молюс', 'молит', 'молил', 'молитьс', 'молилс', 'молитес', 'молис']].map(l => l.map(w => stem(w)));
+const sermonUnits = q => { const U = [], used = new Set(), put = w => { const s = stem(w); if (used.has(s)) return; used.add(s); U.push({ k: 'word', s, tp: [], w: 1, t: w, sm: 1, kin: (KIN.find(l => l.some(x => x === s || (x.length > 4 && s.startsWith(x)))) || []).filter(x => x !== s) }); };
+  const ws = norm(q).match(/[а-яa-z0-9]+/g) || []; ws.filter(w => w.length > 2 && !LITTLE.has(w) && !STOP.has(w)).forEach(put); if (!U.length) ws.filter(w => w.length > 2 && !STOP.has(w)).forEach(put); return U; };
 function units(q) {
-  if (uq[q]) return uq[q]; let t = digits(norm(q)); const U = [], used = new Set();
+  if (uq[q]) return uq[q]; if (sm(q)) return uq[q] = sermonUnits(q); let t = digits(norm(q)); const U = [], used = new Set();
   t = t.replace(AGE, (_, a, b, c, d, e) => { const x = +(a || c || e), y = +(b || d || x); if (x && !U.some(u => u.k === 'age')) U.push({ k: 'age', lo: Math.min(x, y), hi: Math.max(x, y), w: 3, t: y !== x ? `${Math.min(x, y)}–${Math.max(x, y)} лет` : `${x} лет` }); return ' '; });
   const T0 = {}; for (const k in RX) for (const m of t.matchAll(RX[k])) for (const w of m[0].match(/[а-яa-z]+/g) || []) (T0[w] = T0[w] || new Set()).add(k);
   const ws = t.match(/[а-яa-z]+/g) || [], add = (w, weak) => { const s = stem(w), tp = new Set(T0[w] || []); for (const k in SYNS) if (SYNS[k].has(s)) tp.add(k); if (!used.has(s)) { used.add(s); U.push({ k: 'word', s, tp: [...tp], w: weak ? 1 : 4, t: w }); } };
@@ -56,8 +61,11 @@ function rate(q, r) {
   for (const u of U) { const f = fit(u, r); all += u.w; sum += u.w * f; if (f >= (u.k === 'age' ? 1 : .6)) hit.push(u); else no.push(u); if (u.k === 'age' && !f && r.y) sum -= 1; }
   return { s: sum / all, full: !no.length, hit, no };
 }
+// насколько близко друг к другу стоят слова запроса: 1 — подряд, 0 — далеко
+const close = (q, x) => { const U = units(q); if (U.length < 2) return 0; const W = (norm(x).match(/[а-яa-z0-9]+/g) || []).map(stem), P = []; W.forEach((w, i) => U.forEach((u, j) => { if (w === u.s || (u.s.length > 4 && w.startsWith(u.s)) || (u.alt || u.kin || []).includes(w)) P.push([i, j]); }));
+  let best = 99; for (let a = 0; a < P.length; a++) { const got = new Set(); for (let b = a; b < P.length && P[b][0] - P[a][0] < 25; b++) { got.add(P[b][1]); if (got.size === U.length) { best = Math.min(best, P[b][0] - P[a][0]); break; } } } return best > 24 ? 0 : 1 - Math.max(0, best - U.length + 1) / 26; };
 const HEAL = /исцел|прямо сейчас|прикаса|разруш/;
-const ranked = (L, q) => { const m = new Map(); for (const r of L) { const z = rate(q, r); if (z.full || z.s >= .5) { z.o = (phrase(q, r.x) ? .5 : 0) + z.s + (z.full ? 1 : 0) + (r.p === 'p' ? .03 : 0) + (r.p === 't' ? -.02 : .02) + (r.p === 't' && !HEAL.test(norm(r.x)) ? -.08 : 0); m.set(r, z); } } return m; };
+const ranked = (L, q) => { const m = new Map(); for (const r of L) { const z = rate(q, r); if (z.full || z.s >= .5) { z.o = (sm(q) ? close(q, r.x) * .4 - (r.p === 't' ? 0 : .04) : 0) + (phrase(q, r.x) ? .5 : 0) + z.s + (z.full ? 1 : 0) + (r.p === 'p' ? .03 : 0) + (r.p === 't' ? -.02 : .02) + (r.p === 't' && !sm(q) && !HEAL.test(norm(r.x)) ? -.08 : 0); m.set(r, z); } } return m; };
 // --- полный текст: указатель разбит на части, грузим только нужные ---
 const IDX = {}, wait = {}; window.IX = (i, d) => { IDX[i] = d; };
 const script = src => wait[src] || (wait[src] = new Promise(ok => { const e = document.createElement('script'); e.src = src + '?v=' + DB.ver; e.onload = () => { e.remove(); ok(true); }; e.onerror = () => { e.remove(); delete wait[src]; ok(false); }; document.head.append(e); }));
@@ -69,10 +77,10 @@ let VOC = null, VS = null; window.VC = s => { VOC = s.split(' '); VS = new Set(V
 const dist = (a, b, k) => { if (Math.abs(a.length - b.length) > k) return 9; let p = [], c = Array.from({ length: b.length + 1 }, (_, i) => i), pp; for (let i = 1; i <= a.length; i++) { pp = p; p = c; c = [i]; for (let j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], pp[j - 2] + 1); } } return c[b.length]; };
 async function expand(U) {
   const W = U.filter(u => u.k === 'word' && !u.alt); if (!W.length) return; if (!VOC) await script('data/i/voc.js');
-  for (const u of W) { const s = u.s, n = s.length, a = u.alt = []; if (!VOC) { delete u.alt; continue; }
+  for (const u of W) { const s = u.s, n = s.length, a = u.alt = [...u.kin || []]; if (!VOC) { delete u.alt; continue; }
     if (n > 3) for (const x of [s.slice(0, -1) + 'е' + s.slice(-1), s.slice(0, -1) + 'о' + s.slice(-1), /[ео]/.test(s[n - 2]) ? s.slice(0, -2) + s.slice(-1) : '']) if (x.length > 2 && VS.has(x)) a.push(x); // почки — почек
     if (n > 4) a.push(...VOC.filter(x => x !== s && x.startsWith(s)).slice(0, 8));
-    if (!VS.has(s) && !a.length && n > 4) { let b = n > 7 ? 2 : 1, f = null; for (const x of VOC) if (x[0] === s[0]) { const d = dist(s, x, b); if (d < b || (d === b && !f)) { b = d; f = x; if (d < 2) break; } } if (f) { a.push(f); u.fix = 1; for (const k in SYNS) if (SYNS[k].has(f) && !u.tp.includes(k)) u.tp.push(k); } }
+    if (!VS.has(s) && a.length === (u.kin || []).length && n > 4) { let b = n > 7 ? 2 : 1, f = null; for (const x of VOC) if (x[0] === s[0]) { const d = dist(s, x, b); if (d < b || (d === b && !f)) { b = d; f = x; if (d < 2) break; } } if (f) { a.push(f); u.fix = 1; for (const k in SYNS) if (SYNS[k].has(f) && !u.tp.includes(k)) u.tp.push(k); } }
   }
 }
 // где в архиве звучит каждая часть запроса: номера отрезков по 30 секунд
@@ -82,6 +90,7 @@ const hits = q => HIT[q] || (HIT[q] = (async () => {
     if (u.k === 'gen') put(await posts('#' + u.g), 1);
     else if (u.k === 'age') await Promise.all(Array.from({ length: u.hi - u.lo + 11 }, (_, i) => u.lo - 5 + i).filter(y => y > 0).map(async y => put(await posts('#y' + y), ageFit(u, [[y, y]]))));
     else { await Promise.all([u.s, ...(u.alt || [])].map(async w => put(await posts(w), 1))); for (const k of u.tp) put(await posts('#' + k), .6); } return m; }));
+  if (sm(q)) U.forEach((u, i) => u.w = Math.max(.7, Math.log(4e5 / (M1[i].size + 20)) / 2.5));
   // соседние отрезки считаем вместе: фраза может попасть на границу
   const tot = new Map(), all = U.reduce((a, u) => a + u.w, 0) || 1; M1.forEach((m, i) => { const near = new Map(); for (const [p, f] of m) for (const d of [0, 1, -1]) { const x = f * (d ? .9 : 1); if ((near.get(p + d) || 0) < x) near.set(p + d, x); } for (const [p, f] of near) tot.set(p, (tot.get(p) || 0) + f * U[i].w); });
   const list = [], got = new Map(); for (const [p, s] of [...tot].filter(x => x[1] / all >= .55).sort((a, b) => b[1] - a[1] || b[0] - a[0])) { let lo = 0, hi = V.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (DB.off[m] <= p) lo = m; else hi = m - 1; } while (lo && !V[lo].tr) lo--; const b = p - DB.off[lo], g = got.get(lo) || got.set(lo, new Set()).get(lo); if (b < 0 || g.has(b) || g.has(b - 1) || g.has(b + 1) || g.has(b - 2) || g.has(b + 2)) continue; g.add(b); list.push([lo, b, s / all]); }
@@ -93,15 +102,16 @@ const needText = ids => Promise.all(ids.filter(id => !TRC[id]).map(id => script(
 // окно до 45 секунд, где совпало больше всего
 function excerpt(q, vi, a, z) {
   const S = TRC[V[vi].id]; if (!S) return null; const L = S.filter(([s]) => s >= a && s < z); let top = null;
-  for (let i = 0; i < L.length; i++) { let x = ''; const s0 = L[i][0]; for (let j = i; j < L.length && L[j][0] - s0 < 45 && x.length < 420; j++) x += (x ? ' ' : '') + L[j][1]; const k = rate(q, facts(x)).s + (HEAL.test(norm(x)) ? .02 : 0) + (phrase(q, x) ? .3 : 0) + (rate(q, { ...facts(L[i][1]), tp: [] }).s > 0 ? .01 : 0); if (!top || k > top[0] - 1e-9) top = [k, s0, x]; }
+  for (let i = 0; i < L.length; i++) { let x = ''; const s0 = L[i][0]; for (let j = i; j < L.length && L[j][0] - s0 < 45 && x.length < 420; j++) x += (x ? ' ' : '') + L[j][1]; const k = rate(q, facts(x)).s + (sm(q) ? close(q, x) * .4 : HEAL.test(norm(x)) ? .02 : 0) + (phrase(q, x) ? .3 : 0) + (rate(q, { ...facts(L[i][1]), tp: [] }).s > 0 ? .01 : 0); if (!top || k > top[0] - 1e-9) top = [k, s0, x]; }
   return top && [Math.max(0, top[1] - 1), top[2].length > 460 ? top[2].slice(0, 460).replace(/\s\S*$/, '') + '…' : top[2]];
 }
 // отрывки из полного текста с учётом выбранного года и раздела; page — сколько порций уже открыто
+const SERM = vi => V[vi].c !== 'testimony' && V[vi].c !== 'music';
 const FK = ['cat', 'prog', 'year', 'mon']; let page = 1; const ekey = (q, n) => [q, ...FK.map(k => S[k] || ''), n].join('|');
 async function fulltext(q, n, key) {
-  const F = FK.filter(k => S[k]).map(k => [k, S[k]]), ok = vi => F.every(([k, x]) => k === 'mon' ? (V[vi].d || '').slice(5, 7) === x : test[k]({ v: vi }, x)); if (!units(q).some(u => u.k !== 'who')) return EX[key] = [];
+  const F = FK.filter(k => S[k]).map(k => [k, S[k]]), ok = vi => (!sm(q) || SERM(vi)) && F.every(([k, x]) => k === 'mon' ? (V[vi].d || '').slice(5, 7) === x : test[k]({ v: vi }, x)); if (!units(q).some(u => u.k !== 'who')) return EX[key] = [];
   const { list } = await hits(q), take = [], per = {}; let left = 0;
-  for (const [vi, b, s] of list) { if (!ok(vi)) continue; const t = b * DB.step; if ((byV.get(vi) || []).some(r => r.s < t + 45 && (r.e || r.s) > t - 15 && !M[r.key]?.hide && rate(q, r).full)) continue; if (take.length >= 36 * n || (per[vi] || 0) >= 3 * n) { left += s >= .85; continue; } per[vi] = (per[vi] || 0) + 1; take.push([vi, b]); }
+  for (const [vi, b, s] of list) { if (!ok(vi)) continue; const t = b * DB.step; if (!sm(q) && (byV.get(vi) || []).some(r => r.s < t + 45 && (r.e || r.s) > t - 15 && !M[r.key]?.hide && rate(q, r).full)) continue; if (take.length >= 36 * n || (per[vi] || 0) >= 3 * n) { left += s >= .85; continue; } per[vi] = (per[vi] || 0) + 1; take.push([vi, b]); }
   await needText([...new Set(take.map(x => V[x[0]].id))]);
   const out = []; for (const [vi, b] of take) { const e = excerpt(q, vi, b * DB.step - 25, (b + 1) * DB.step + 25); if (e) out.push(pseudo(vi, ...e)); }
   const seen = new Map(); EX[key] = out.filter(r => { const l = seen.get(r.v) || seen.set(r.v, []).get(r.v); return !l.some(s => Math.abs(s - r.s) < 40) && l.push(r.s); }); EX[key].left = left; return EX[key];
@@ -135,10 +145,10 @@ const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('
 let S = {}, limit = 25, opened = null;
 const parse = () => { const [p, q] = (location.hash.slice(1) || '/').split('?'); return { path: p, ...Object.fromEntries(new URLSearchParams(q || '')) }; };
 const link = o => { const { path, ...r } = { ...S, ...o }; const q = new URLSearchParams(Object.entries(r).filter(([, x]) => x)).toString(); return '#' + path + (q ? '?' + q : ''); };
-const YP = ['/', '/molitvy', '/video', '/konspekty'], tail = o => { const q = new URLSearchParams(Object.entries(o).filter(([, x]) => x)).toString(); return q ? '?' + q : ''; };
+const YP = ['/', '/molitvy', '/propovedi', '/video', '/konspekty'], tail = o => { const q = new URLSearchParams(Object.entries(o).filter(([, x]) => x)).toString(); return q ? '?' + q : ''; };
 const go = o => { limit = 25; location.hash = link(o); };
-const NAV = [['/', 'Слова знания'], ['/molitvy', 'Молитвы целиком'], ['/video', 'Программы и видео'], ['/konspekty', 'Конспекты'], ['/pisanie', 'Места Писания'], ['/moi', 'Мои отметки']];
-const test = { topic: (r, x) => r.tp.includes(x), who: (r, x) => r.a === x, gen: (r, x) => x === 'x' ? !r.g : r.g.includes(x), cat: (r, x) => V[r.v].c === x, prog: (r, x) => V[r.v].g === x, year: (r, x) => (V[r.v].d || '').startsWith(x), mon: (r, x) => !S.year || (V[r.v].d || '').slice(5, 7) === x, kind: (r, x) => r.p === x };
+const NAV = [['/', 'Слова знания'], ['/molitvy', 'Молитвы целиком'], ['/propovedi', 'Проповеди'], ['/video', 'Программы и видео'], ['/konspekty', 'Конспекты'], ['/pisanie', 'Места Писания'], ['/moi', 'Мои отметки']];
+const test = { topic: (r, x) => r.tp.includes(x), who: (r, x) => r.a === x, gen: (r, x) => x === 'x' ? !r.g : r.g.includes(x), cat: (r, x) => V[r.v].c === x, prog: (r, x) => V[r.v].g === x, year: (r, x) => (V[r.v].d || '').startsWith(x), mon: (r, x) => !S.year || (V[r.v].d || '').slice(5, 7) === x, kind: (r, x) => r.p === x, theme: (r, x) => r.th.includes(x) };
 let RANK = null; // Map(запись -> оценка) для текущего запроса
 const filt = (L, keys, skip) => { const noC = keys.includes('kind') && !S.kind && !S.q && skip !== 'kind'; return L.filter(r => (!noC || r.p !== 'c') && keys.every(k => k === skip || !S[k] || test[k](r, S[k])) && (!RANK || RANK.has(r))); };
 const opts = (L, keys, k, list) => { const base = filt(L, keys, k), n = {}; for (const [x] of list) n[x] = 0; for (const r of base) for (const [x] of list) if (test[k](r, x)) n[x]++;
@@ -155,14 +165,14 @@ const period = (L, keys) => {
 const when = () => !S.year ? '' : S.mon && MON[S.mon - 1] ? `, ${MON[S.mon - 1].toLowerCase()} ${esc(S.year)}` : ` за ${esc(S.year)} год`;
 const side = (L, keys) => {
   let h = keys.includes('year') ? period(L, keys) : ''; const box = (t, k, l) => { if (keys.includes(k)) h += `<h2>${t}</h2>` + opts(L, keys, k, l); };
-  box('Кто молится', 'who', Object.entries(WHO)); box('Какое слово', 'kind', Object.entries(KIND)); box('О ком', 'gen', Object.entries(GEN));
+  box(S.path === '/propovedi' ? 'Кто говорит' : 'Кто молится', 'who', Object.entries(WHO)); box('Какое слово', 'kind', Object.entries(KIND)); box('О ком', 'gen', Object.entries(GEN));
   if (keys.includes('topic')) for (const g of ['Тело', 'Душа', 'Семья', 'Жизнь']) { const l = topics.filter(t => t[2] === g); h += `<h2>${g}</h2>` + opts(L, keys, 'topic', l); }
   box('Где прозвучало', 'cat', cats);
   if (keys.includes('prog')) { const n = {}; for (const r of filt(L, keys, 'prog')) n[V[r.v].g] = (n[V[r.v].g] || 0) + 1; const l = progs.filter(p => !p[0].endsWith('_') && (n[p[0]] || S.prog === p[0]));
     if (l.length) h += `<h2><label for="pr">Программа или цикл</label></h2><select id="pr" data-sel="prog"><option value="">Все программы</option>${l.map(p => `<option value="${p[0]}" ${S.prog === p[0] ? 'selected' : ''}>${esc(p[1])} (${nf(n[p[0]] || 0)})</option>`).join('')}</select>`; }
   return `<button class="fbtn" data-act="filters">Годы и фильтры</button><aside class="side" aria-label="Фильтры">${h}</aside>`;
 };
-const chips = keys => { const nm = { topic: x => T[x]?.[1], who: x => WHO[x], gen: x => GEN[x], cat: x => CAT[x], prog: x => PG[x], kind: x => KIND[x], book: x => x, q: x => `«${x}»` };
+const chips = keys => { const nm = { topic: x => T[x]?.[1], who: x => WHO[x], gen: x => GEN[x], cat: x => CAT[x], prog: x => PG[x], kind: x => KIND[x], theme: x => (TH?.t.find(t => t[0] === x) || [])[1] || x, book: x => x, q: x => `«${x}»` };
   const a = ['q', ...keys].filter(k => S[k] && nm[k]); return a.map(k => `<button class="chip" data-set="${k}" data-val="" aria-label="Убрать фильтр ${esc(nm[k](S[k]))}">${esc(nm[k](S[k]))} ×</button>`).join('') + (a.length > 1 ? '<button class="chip" data-act="reset">Сбросить всё</button>' : ''); };
 const timeline = (v, vi, on) => { const D = v.dur || 1, W = [...new Set([...(byV.get(vi) || []), ...(on || [])])]; if (!W.length && !pByV.has(vi)) return ''; const f = x => (Math.min(1, x / D) * 100).toFixed(2);
   return `<div class="tl" aria-label="Лента видео">${(pByV.get(vi) || []).map(p => `<span class="pr" style="left:${f(p.s)}%;width:${f(p.e - p.s)}%"></span>`).join('')}${W.map(r => `<a class="${r.a || 'n'} ${!on || on.has(r) ? 'on' : ''}" style="left:${f(r.s)}%" href="${url(v, r.s)}" target="_blank" rel="noopener" title="${tc(r.s)} ${esc(r.tp.map(k => T[k][1]).join(', '))}" tabindex="-1"></a>`).join('')}</div>`; };
@@ -201,7 +211,7 @@ function words() {
   const L = filt(src, K), full = q ? L.filter(r => RANK.get(r).full).length : 0; let g = groups(L); const gm = S.kind === 'c';
   if (q) g.forEach(x => x[1].sort((a, b) => RANK.get(b).o - RANK.get(a).o || a.s - b.s)); if (q && !S.sort) g.sort((a, b) => best(b[1]) - best(a[1])); else g = ordered(g);
   const head = q ? (full ? `${pl(full, 'точное совпадение', 'точных совпадения', 'точных совпадений')}${L.length > full ? ` и ещё ${pl(L.length - full, 'похожее', 'похожих', 'похожих')}` : ''}` : L.length ? `Точного совпадения нет, похожих: ${nf(L.length)}` : 'Ничего не нашлось') : `${gm ? pl(L.length, 'общая молитва', 'общие молитвы', 'общих молитв') : pl(L.length, 'слово знания', 'слова знания', 'слов знания')} в ${pl(g.length, 'видео', 'видео', 'видео')}${when()}`;
-  return `<div class="cols">${side(src, K)}<section><div class="sum"><h1>${head}</h1>${sorter(q)}</div>${q ? said(q) : ''}${note}<div class="sum">${chips(K)}</div>
+  return `<div class="cols">${side(src, K)}<section><div class="sum"><h1>${head}</h1>${sorter(q)}</div>${q ? said(q) + `<p class="said"><a href="#/propovedi${tail({ q, year: S.year, mon: S.mon })}">Искать эту фразу в проповедях</a></p>` : ''}${note}<div class="sum">${chips(K)}</div>
   ${g.slice(0, limit).map(([vi, l]) => { const on = new Set(l), n = l.length > (q ? 4 : 8), m = q ? 3 : 6; return `<div class="grp">${vhead(V[vi], vi)}${timeline(V[vi], vi, on)}${(n ? l.slice(0, m) : l).map(r => row(r, tk)).join('')}${n ? `<div class="row"><span></span><div><a href="#/v/${V[vi].id}">Все слова этого видео</a> (по запросу ещё ${l.length - m})</div></div>` : ''}</div>`; }).join('') || (note && q && !EX[ek] ? '' : empty('Ничего не нашлось', q ? 'Напишите, что помните: кто, возраст, болезнь. Например: «женщина 50 лет рак желудка».' : 'Уберите часть фильтров.'))}${more(g.length, 'видео')}${q && g.length <= limit && EX[ek]?.left ? `<button class="more" data-act="deep">Искать дальше в полном тексте (ещё ${pl(EX[ek].left, 'место', 'места', 'мест')})</button>` : ''}</section></div>`;
 }
 function prayers() {
@@ -212,6 +222,35 @@ function prayers() {
   const spot = p => { const z = S.q && RANK.get(p); if (!z || z.at === undefined || !z.near || !TRC[V[p.v].id]?.length) return null; return z.cut || (z.cut = excerpt(S.q, p.v, Math.max(p.s - 5, z.at - 25), Math.min(p.e + 5, z.at + DB.step + 25))); };
   return `<div class="cols">${side(P, k)}<section><div class="sum"><h1>${head}${when()}</h1>${sorter(S.q)}</div>${S.q ? said(S.q) : ''}${note}<div class="sum">${chips(k)}</div>
   ${g.slice(0, limit).map(([vi, l]) => `<div class="grp">${vhead(V[vi], vi)}${timeline(V[vi], vi)}${l.map(p => { const c = spot(p); return `<article class="row ${p.a}">${play(vi, c ? c[0] : p.s)}<div><p class="x">${hl(c ? c[1] : p.x, null, tk)}</p>${fitLine(p)}<div class="info"><span class="who">${WHO[p.a]}${p.ah === 'speech' ? ' (по речи)' : ''}</span><span>${c ? `Вся молитва: <a href="${url(V[vi], p.s)}" target="_blank" rel="noopener">${tc(p.s)}–${tc(p.e)}</a>` : `${tc(p.s)}–${tc(p.e)}`}</span>${p.n ? `<span>${pl(p.n, 'слово знания', 'слова знания', 'слов знания')}</span>` : ''}${p.tp.slice(0, 5).map(t => `<button class="tag" data-set="topic" data-val="${t}">${T[t][1]}</button>`).join('')}</div></div></article>`; }).join('')}</div>`).join('') || (note && !PH[S.q] ? '' : empty('Молитв не нашлось', 'Уберите часть фильтров или измените запрос.'))}${more(g.length, 'видео')}</section></div>`;
+}
+// --- проповеди: готовые темы и поиск любой фразы по полному тексту ---
+let TH = null; const TB = {}; window.TM = d => { const m = new Map(); for (const q of d.q) { const k = V[q.v].id + '-t' + q.s; let r = [...(m.get(q.v) || [])].find(r => !q.f && !r.f && Math.abs(r.s - q.s) < 20); if (r) { if (!r.th.includes(q.k)) r.th.push(q.k); r.parts[q.k] = q; continue; } r = { v: q.v, s: q.s, e: q.e, x: q.x, p: 'q', a: q.a || 'n', g: '', tp: [], th: [q.k], parts: { [q.k]: q }, al: q.al, f: q.f, key: k, i: 'q' + m.size + '-' + q.v + '-' + q.s }; EXR.set(r.i, r); (m.get(q.v) || m.set(q.v, []).get(q.v)).push(r); }
+  TH = { t: d.t, r: [...m.values()].flat().sort((a, b) => a.v - b.v || a.s - b.s) }; };
+const TW = { kust: 'терн куст загор горящ горел вспыхн', listen: 'слуша переслуш послуша прослуша включ проповед учени', praylisten: 'моли молю слуша проповед', books: 'чита прочита перечит книг', sleep: 'засыпа засн усн сном спать ночь проповед', morning: 'просыпа просн утр начина начни вста', newyear: 'начать начина начн начал вход войд войти вступа год', endyear: 'закры заверш законч заканч провожа итог уходящ год' };
+// какая готовая тема подходит к запросу
+const TQ = [['kust', /куст|тернов|неопалим/], ['praylisten', /мол(ит|ю|ил).*(слуша|пропов)|(слуша|пропов).*мол(ит|ю|ил)/], ['sleep', /засып|засн|усн|перед сном|(^|\s)сон|спать|ночь/], ['morning', /утр|просып|просн|нач\S* день/], ['endyear', /(закр|заверш|законч|заканч|итог|провож|конец)\S*.*год/], ['newyear', /(нач|войт|вход|вступ|встреч)\S*.*год|новый год/], ['books', /книг/], ['listen', /слуша|пропов/]];
+const themeOf = q => { const n = norm(q); return TH && TQ.filter(([k, x]) => x.test(n) && TH.r.some(r => r.th.includes(k))).slice(0, 2).map(x => x[0]); };
+const srow = (r, tk) => { const m = M[r.key], v = V[r.v], c = S.theme && r.parts?.[S.theme] || r, al = (r.al || []).slice(0, 4).map(([vi, s]) => `<a href="${url(V[vi], s)}" target="_blank" rel="noopener">${esc(dt(V[vi].d))}, ${tc(s)}</a>`).join('; ');
+  return `<article class="row ${r.a || 'n'}">${play(r.v, c.s)}<div><p class="x">${hl(c.x, null, tk)}</p><div class="info"><span class="who">${r.a && r.a !== 'n' ? WHO[r.a] : 'Кто говорит, не определено'}</span>${r.f ? '<span class="whole">Вся передача об этом</span>' : ''}${(r.th || []).filter(k => k !== S.theme).map(k => `<button class="tag" data-set="theme" data-val="${k}">${esc(TH.t.find(t => t[0] === k)[1])}</button>`).join('')}<button data-act="copy" data-k="${r.i}">Скопировать</button><button data-act="star" data-k="${r.i}" class="${m?.star ? 'done' : ''}">${m?.star ? 'В отметках' : 'Отметить'}</button><a href="#/v/${v.id}?tab=t">Весь текст</a></div>${al ? `<div class="info"><span>То же самое ещё в видео: ${al}</span></div>` : ''}</div></article>`; };
+function sermons() {
+  const k = ['who', 'cat', 'prog', 'year', 'mon'], at = location.hash, again = () => { if (location.hash === at) render(1); };
+  if (!TH) { if (!TB.bad) { script('data/themes.js').then(ok => { if (!ok || !TH) TB.bad = 1; again(); }); return '<p class="load">Загружаю проповеди…</p>'; } TH = { t: [], r: [] }; }
+  const q = S.q ? SM + S.q : '', ek = q && ekey(q, page); let src = TH.r.filter(r => !S.theme || r.th.includes(S.theme)), note = '', tk = S.theme ? TW[S.theme].split(' ') : [];
+  if (q) {
+    if (!EX[ek]) { note = '<p class="said">Ищу по полному тексту всех проповедей…</p>'; fulltext(q, page, ek).catch(() => { EX[ek] = []; EX[ek].bad = 1; }).then(again); }
+    const E = EX[ek] || EX[ekey(q, page - 1)] || []; if (E.bad) note = '<p class="said">Полный текст сейчас не загрузился, поиск идёт только по готовым темам. Обновите страницу.</p>';
+    tk = units(q).flatMap(u => [u.s, ...(u.kin || [])]).filter(w => w.length > 2);
+    if (!S.theme) src = src.concat(E.map(e => ({ ...e, th: [], a: e.a || 'n' }))); RANK = ranked(src, q);
+    const keep = {}; for (const [r] of [...RANK].sort((a, b) => b[1].o - a[1].o)) { const l = keep[r.v] = keep[r.v] || []; if (l.some(x => Math.abs(x - r.s) < 40)) RANK.delete(r); else l.push(r.s); }
+  }
+  const L = filt(src, k), full = q ? L.filter(r => RANK.get(r).full).length : 0; let g = groups(L);
+  if (q) g.forEach(x => x[1].sort((a, b) => RANK.get(b).o - RANK.get(a).o || a.s - b.s)); if (q && !S.sort) g.sort((a, b) => best(b[1]) - best(a[1])); else { g = ordered(g); if (S.theme && !S.sort) g.sort((a, b) => (b[1].some(r => r.f) ? 1 : 0) - (a[1].some(r => r.f) ? 1 : 0)); }
+  const nm = S.theme && TH.t.find(t => t[0] === S.theme)?.[1], n = {}; { const R0 = RANK; RANK = null; for (const r of filt(TH.r, k)) for (const x of r.th) n[x] = (n[x] || 0) + 1; RANK = R0; }
+  const head = q ? (full ? `${pl(full, 'место', 'места', 'мест')} со всеми словами${L.length > full ? ` и ещё ${pl(L.length - full, 'похожее', 'похожих', 'похожих')}` : ''}` : L.length ? `Всех слов сразу нет, похожих мест: ${nf(L.length)}` : note ? 'Поиск' : 'Ничего не нашлось') : `${nm ? esc(nm) + ': ' : 'Проповеди: '}${pl(L.length, 'место', 'места', 'мест')}${when()}`;
+  const ready = q && !S.theme ? themeOf(S.q) : [];
+  return `<div class="cols">${side(src, k)}<section><div class="themes" role="group" aria-label="Готовые темы">${TH.t.map(([x, t]) => `<button data-set="theme" data-val="${x}" aria-pressed="${S.theme === x}" ${n[x] || S.theme === x ? '' : 'disabled'}>${esc(t)} <span>${nf(n[x] || 0)}</span></button>`).join('')}</div>
+  <div class="sum"><h1>${head}</h1>${sorter(q)}</div>${q ? said(q) : S.theme ? '' : '<p class="said">Выберите тему или напишите в поиске любую фразу из проповеди: найдётся место в видео, где она прозвучала.</p>'}${ready.length ? `<p class="said">Готовая подборка: ${ready.map(x => `<a href="#/propovedi?theme=${x}">${esc(TH.t.find(t => t[0] === x)[1])}</a>`).join(', ')}</p>` : ''}${note}<div class="sum">${chips(['theme', ...k])}</div>
+  ${g.slice(0, limit).map(([vi, l]) => { const m = q ? 3 : 6; return `<div class="grp">${vhead(V[vi], vi)}${l.slice(0, l.length > m + 1 ? m : l.length).map(r => srow(r, tk)).join('')}${l.length > m + 1 ? `<div class="row"><span></span><div><a href="#/v/${V[vi].id}?tab=t">Весь текст этого видео</a> (подходящих мест ещё ${l.length - m})</div></div>` : ''}</div>`; }).join('') || (note ? '' : empty('Ничего не нашлось', q ? 'Напишите два-три главных слова фразы, например «терновый куст».' : 'Уберите часть фильтров.'))}${more(g.length, 'видео')}${q && !S.theme && g.length <= limit && EX[ek]?.left ? `<button class="more" data-act="deep">Искать дальше в полном тексте (ещё ${pl(EX[ek].left, 'место', 'места', 'мест')})</button>` : ''}</section></div>`;
 }
 const VX = V.map((v, i) => ({ v: i, h: norm(v.t + ' ' + CAT[v.c] + ' ' + pname(v)), tp: [], a: '', g: '' }));
 // все программы канала: сколько уже в архиве и сколько ещё загружается
@@ -268,15 +307,15 @@ const trText = (vi, q) => { const tk = toks(q), a = TRC[V[vi].id], o = []; let c
   for (const [s, t] of a) { if (tk.length) { const n = norm(t); if (tk.every(x => has(n, x))) o.push([s, t]); } else if (c && s - c[0] < 30 && c[1].length < 420) c[1] += ' ' + t; else o.push(c = [s, t]); }
   return o.length ? `<div class="tr">${o.map(([s, t]) => `<a href="${url(V[vi], s)}" target="_blank" rel="noopener">${tc(s)}</a><p>${hl(t, null, tk)}</p>`).join('')}</div>` : '<p>В этом видео таких слов нет.</p>'; };
 function render(keep) {
-  S = parse(); RANK = null; if (location.hash !== render.h) page = 1; render.h = location.hash; if ($('#q') !== document.activeElement) $('#q').value = S.q || '';
+  S = parse(); RANK = null; if (location.hash !== render.h) page = 1; render.h = location.hash; if ($('#q') !== document.activeElement) $('#q').value = S.q || ''; $('#q').placeholder = S.path === '/propovedi' ? 'Например: терновый куст загорелся' : 'Например: женщина 50 лет, рак желудка';
   const y = scrollY, isV = S.path.startsWith('/v/'), op = $('.side.open');
   $('#nav').innerHTML = NAV.map(([p, t]) => `<a href="#${p}${S.path !== p && YP.includes(p) && YP.includes(S.path) ? tail({ year: S.year, mon: S.mon }) : ''}" ${S.path === p ? 'aria-current="page"' : ''}>${t}</a>`).join('');
-  main.innerHTML = isV ? video(S.path.slice(3)) : S.path === '/molitvy' ? prayers() : S.path === '/video' ? videos() : S.path === '/konspekty' ? outlines() : S.path === '/pisanie' ? verses() : S.path === '/moi' ? mine() : words();
+  main.innerHTML = isV ? video(S.path.slice(3)) : S.path === '/molitvy' ? prayers() : S.path === '/propovedi' ? sermons() : S.path === '/video' ? videos() : S.path === '/konspekty' ? outlines() : S.path === '/pisanie' ? verses() : S.path === '/moi' ? mine() : words();
   if (op && keep !== 2) $('.side')?.classList.add('open');
   scrollTo(0, keep ? y : 0);
 }
 let last = ''; addEventListener('hashchange', () => { const p = parse().path, same = p === last; last = p; if (!same) limit = 25; opened = null; render(same ? 0 : 2); }); last = parse().path;
-$('#sf').addEventListener('submit', e => { e.preventDefault(); const q = $('#q').value.trim(), l = ['/', '/molitvy', '/video', '/konspekty', '/pisanie'].includes(S.path) ? S.path : '/'; limit = 25; const h = '#' + l + tail({ q, ...(YP.includes(l) ? { year: S.year, mon: S.mon } : {}) }); if (location.hash === h) render(); else location.hash = h; });
+$('#sf').addEventListener('submit', e => { e.preventDefault(); const q = $('#q').value.trim(), l = ['/', '/molitvy', '/propovedi', '/video', '/konspekty', '/pisanie'].includes(S.path) ? S.path : '/'; limit = 25; const h = '#' + l + tail({ q, ...(YP.includes(l) ? { year: S.year, mon: S.mon } : {}) }); if (location.hash === h) render(); else location.hash = h; });
 $('#q').addEventListener('search', e => { if (!e.target.value && S.q) go({ q: '' }); });
 main.addEventListener('input', e => { if (e.target.id === 'tf') { const vi = V.findIndex(v => v.id === S.path.slice(3)); clearTimeout(main.t); main.t = setTimeout(() => $('#trt').innerHTML = trText(vi, e.target.value), 150); } });
 main.addEventListener('change', e => { const k = e.target.dataset.sel; if (k) go({ [k]: e.target.value }); });
@@ -284,7 +323,7 @@ main.addEventListener('submit', e => { e.preventDefault(); const f = e.target, r
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const { set, val, act, k } = b.dataset;
   if (set) return go({ path: S.path.startsWith('/v/') && set !== 'tab' ? '/' : S.path, ...(S.path.startsWith('/v/') && set !== 'tab' ? { tab: '' } : {}), ...(set === 'year' ? { mon: '' } : {}), [set]: S[set] === val ? '' : val });
-  const r = k !== undefined && (R[k] || EXR.get(k)), mk = () => { const m = M[r.key] = M[r.key] || {}; if (r.p === 't') m.t = [V[r.v].id, r.s, r.x]; return m; };
+  const r = k !== undefined && (R[k] || EXR.get(k)), mk = () => { const m = M[r.key] = M[r.key] || {}; if (r.p === 't' || r.p === 'q') m.t = [V[r.v].id, r.s, r.x]; return m; };
   if (act === 'kcopy') copy(outlineText(b.dataset.id)); else if (act === 'print') print(); else if (act === 'more') { limit += 25; render(1); } else if (act === 'deep') { page++; limit += 25; render(1); } else if (act === 'reset') location.hash = S.path; else if (act === 'filters') $('.side').classList.toggle('open');
   else if (act === 'star') { const m = mk(); m.star = !m.star; save(); render(1); } else if (act === 'hide') { const m = mk(); m.hide = !m.hide; save(); render(1); toast(m.hide ? 'Скрыто. Вернуть можно в «Мои отметки»' : 'Возвращено'); }
   else if (act === 'note') { opened = opened === r.key ? null : r.key; render(1); $('.note input')?.focus(); }
