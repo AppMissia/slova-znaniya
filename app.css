@@ -59,6 +59,8 @@ mark{background:var(--mark);color:inherit;padding:0 2px;border-radius:2px}
 .tag:hover{background:#d3deef!important}
 .themes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}.themes button{border:1px solid #aebbd0;background:#fff;border-radius:8px;padding:9px 14px;font-weight:650;text-align:left}.themes button span{font-weight:400;color:var(--mute);margin-left:4px;font-variant-numeric:tabular-nums}.themes button:hover{border-color:var(--ink)}.themes button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.themes button[aria-pressed=true] span{color:#c5d3ef}.themes button:disabled{opacity:.45;cursor:default}
 .said{margin:-6px 0 14px;color:var(--mute)}.said b{color:var(--ink);font-weight:650}
+.also{display:flex;flex-wrap:wrap;gap:4px 16px;margin:-4px 0 16px;color:var(--mute)}.also b{font-weight:650}
+.kn .row h3{margin:0 0 4px}
 .fit{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14.5px;color:var(--mute);margin-top:7px}.fit .yes{color:var(--ok);font-weight:650}
 .note{grid-column:2;margin-top:10px;display:grid;gap:8px;max-width:640px}
 .note textarea,.note input{width:100%;border:1px solid #aebbd0;border-radius:6px;padding:9px 11px;background:#fff}
