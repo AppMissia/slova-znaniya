@@ -197,6 +197,8 @@ const K = ['who', 'kind', 'gen', 'topic', 'cat', 'prog', 'year', 'mon'];
 const best = l => Math.max(...l.map(r => RANK?.get(r)?.o || 0));
 const said = q => { const U = units(q); return U.length ? `<p class="said">Ищу: ${U.map(u => `<b>${esc(u.t)}</b>${u.fix ? ' (такого слова в передачах нет, ищу похожее)' : ''}`).join(', ')}</p>` : ''; };
 const fitLine = r => { const z = RANK?.get(r); if (!z || units(S.q).length < 2) return ''; return `<div class="fit"><span class="yes">Совпало: ${z.hit.map(u => esc(u.t)).join(', ')}</span>${z.no.length ? `<span>${z.no.map(u => u.k === 'age' ? (!r.y ? 'возраст не назван' : fit(u, r) ? 'возраст близкий' : 'возраст другой') : 'нет: ' + esc(u.t)).join(', ')}</span>` : ''}</div>`; };
+// сколько видео на сайте всего: в заголовке только те, где слова знания нашлись
+const whole = () => { const t = V.filter(v => v.tr).length; return `<p class="said">Это только видео, где нашлись слова знания. Всего на сайте <a href="#/video"><b>${pl(V.length, 'видео', 'видео', 'видео')}</b></a>, речь расшифрована в ${nf(t)}.</p>`; };
 function words() {
   const q = S.q || '', tk = q ? hlw(q) : []; let src = R.filter(r => !M[r.key]?.hide), note = '', ek = ekey(q, page);
   if (q) {
@@ -212,7 +214,7 @@ function words() {
   const L = filt(src, K), full = q ? L.filter(r => RANK.get(r).full).length : 0; let g = groups(L); const gm = S.kind === 'c';
   if (q) g.forEach(x => x[1].sort((a, b) => RANK.get(b).o - RANK.get(a).o || a.s - b.s)); if (q && !S.sort) g.sort((a, b) => best(b[1]) - best(a[1])); else g = ordered(g);
   const head = q ? (full ? `${pl(full, 'точное совпадение', 'точных совпадения', 'точных совпадений')}${L.length > full ? ` и ещё ${pl(L.length - full, 'похожее', 'похожих', 'похожих')}` : ''}` : L.length ? `Точного совпадения нет, похожих: ${nf(L.length)}` : 'Ничего не нашлось') : `${gm ? pl(L.length, 'общая молитва', 'общие молитвы', 'общих молитв') : pl(L.length, 'слово знания', 'слова знания', 'слов знания')} в ${pl(g.length, 'видео', 'видео', 'видео')}${when()}`;
-  return `<div class="cols">${side(src, K)}<section><div class="sum"><h1>${head}</h1>${sorter(q)}</div>${q ? said(q) + also(q) : ''}${note}<div class="sum">${chips(K)}</div>
+  return `<div class="cols">${side(src, K)}<section><div class="sum"><h1>${head}</h1>${sorter(q)}</div>${q ? said(q) + also(q) : Object.keys(S).length > 1 ? '' : whole()}${note}<div class="sum">${chips(K)}</div>
   ${g.slice(0, limit).map(([vi, l]) => { const on = new Set(l), n = l.length > (q ? 4 : 8), m = q ? 3 : 6; return `<div class="grp">${vhead(V[vi], vi)}${timeline(V[vi], vi, on)}${(n ? l.slice(0, m) : l).map(r => row(r, tk)).join('')}${n ? `<div class="row"><span></span><div><a href="#/v/${V[vi].id}">Все слова этого видео</a> (по запросу ещё ${l.length - m})</div></div>` : ''}</div>`; }).join('') || (note && q && !EX[ek] ? '' : empty('Ничего не нашлось', q ? 'Напишите, что помните: кто, возраст, болезнь. Например: «женщина 50 лет рак желудка».' : 'Уберите часть фильтров.'))}${more(g.length, 'видео')}${q && g.length <= limit && EX[ek]?.left ? `<button class="more" data-act="deep">Искать дальше в полном тексте (ещё ${pl(EX[ek].left, 'место', 'места', 'мест')})</button>` : ''}</section></div>`;
 }
 function prayers() {
