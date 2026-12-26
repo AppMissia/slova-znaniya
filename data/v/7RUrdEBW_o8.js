@@ -1,0 +1,1 @@
+TR("7RUrdEBW_o8",[[0,"Ноги исцеляются прямо."],[1,"Gen иние eine также исцеление в почке eine heilung inert."],[6,"Sie wurden geheilt."],[7,"Du wurdest, gehe."],[8,"Du wurdest geheilt."],[10,"Du wurdest, geheilt."],[11,"Du wurdest, geheilt."],[13,"Ich befehle DIR verch."]])

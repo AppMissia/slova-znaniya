@@ -1,0 +1,1 @@
+TR("rZBm9PCTwhc",[[3,"Menschen, die genau jetzt geheilt werden und das betrifft und h genau jetzt auch der magen wird gehe und der проб коя problem."],[12,"War нание, которое там было stung."],[14,"Gen."],[14,"ИС."],[15,"Volk eine."],[16,"Volk hech имя Иисуса Христа."]])

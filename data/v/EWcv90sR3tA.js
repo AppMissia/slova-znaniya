@@ -1,0 +1,1 @@
+TR("EWcv90sR3tA",[[2,"Der Geist der nicht vergebung zst der Geist der beleidigung wen in deem Herz."],[7,"War bert Heilige Geist genau jetzt."],[10,"UM."],[10,"DIR."],[11,"Die freiheit."],[12,"ZU schen schi."],[13,"Das aus de sag in."],[15,"Die geistliche."],[16,"Ich verge."]])

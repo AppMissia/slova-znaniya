@@ -1,0 +1,1 @@
+TR("vTGVhan6Kwo",[[0,"Lass uns jetzt."],[1,"Die Menschen meine Herr."],[3,"Die genau jetzt geheilt."],[5,"W und das betrifft und genau jetzt кора problem warung."],[11,"Gen."],[11,"ИС имя ии им Иисуса риста."]])

@@ -1,0 +1,1 @@
+TR("_KRqzvv5JHk",[[0,"Сейчас я молюсь за деток, которые кричат по мто в каких-то ситуациях."],[3,"Просто этот страх in bestimmten situation."],[5,"Sie haben alle oh."],[6,"ZU siei."],[6,"Nacht kind gerade be ihn ist sie die Hand und wenn ES sein namen und hab ih vor augen Heiliger ber."],[12,"СТ."],[13,"ZU verch von призываю сильных ать каго."]])

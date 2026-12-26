@@ -1,0 +1,1 @@
+TR("ZPQtkhYaz4s",[[2,"Die mich gerade."],[3,"SE wer be von der able und privatleben das was ES vorher nicht gab."],[10,"Das wird passieren huja прославляется."],[13,"Пусть дявол будет помн ая."],[15,"Ая."],[16,"Аллилуйя."]])
