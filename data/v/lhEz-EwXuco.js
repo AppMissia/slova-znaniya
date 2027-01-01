@@ -1,1 +1,1 @@
-TR("lhEz-EwXuco",[[5,"Der Heilige Geist bert schon eine etwas altere."],[8,"Dame sie weinen ST sie machen sich sorgen."],[11,"UM ihre."],[11,"Kinder der Heilige ZU machen sie sich keine alles wird gut."],[16,"ER kmt sich UM sie aleluia alel alja."],[19,"Спасибо."],[19,"Госпо."]])
+TR("lhEz-EwXuco",[[5,"Der Heilige Geist bert schon eine etwas altere."],[8,"Dame sie weinen ST sie machen sich sorgen."],[11,"UM ihre Kinder der Heilige ZU machen sie sich keine alles wird gut."],[16,"ER kmt sich UM sie aleluia alel alja."],[19,"Спасибо."],[19,"Госпо."]])

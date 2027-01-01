@@ -1,1 +1,1 @@
-TR("TcI34sU3DFs",[[2,"Hand alle und sagt jegliche."],[4,"L des, Teufels zst werden jegliche dmis lge werden sag."],[8,"ES noch ein jegliche jes chr Hand ья dort wo derf."],[12,"Die eren auf hat."],[14,"Das jetzt licht kommen."],[16,"Das geschieht."]])
+TR("TcI34sU3DFs",[[2,"Hand alle und sagt jegliche."],[4,"L des Teufels zst werden jegliche dmis lge werden sag."],[8,"ES noch ein jegliche jes chr Hand ья dort wo derf."],[12,"Die eren auf hat."],[14,"Das jetzt licht kommen."],[16,"Das geschieht"]])

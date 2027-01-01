@@ -1,1 +1,1 @@
-TR("ipbK9Jj39DU",[[0,"Дух сяй."],[1,"Ича."],[1,"Проклятие."],[2,"О ein weit wurde geheilt."],[5,"Von psoriasis."],[6,"ER hat ein gro genau jetzt wurden sie geh."],[12,"Ich SE IM Geist dieses."]])
+TR("ipbK9Jj39DU",[[0,"Дух сяй."],[1,"Ича."],[1,"Проклятие."],[2,"О ein weit wurde geheilt."],[5,"Von psoriasis."],[6,"ER hat ein gro genau jetzt wurden sie geh."],[12,"Ich."],[12,"SE IM Geist dieses."]])
